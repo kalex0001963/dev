@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetroMap System - How It Works</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+            background-color: #fff;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        h2 {
+            color: #34495e;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 5px;
+            margin-top: 30px;
+        }
+        h3 {
+            color: #555;
+            margin-top: 25px;
+        }
+        h4 {
+            color: #666;
+            margin-top: 20px;
+        }
+        h5 {
+            color: #777;
+            margin-top: 15px;
+        }
+        h6 {
+            color: #888;
+            margin-top: 10px;
+        }
+        ul, ol {
+            margin-left: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            background-color: #f4f4f4;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        pre code {
+            display: block;
+            padding: 15px;
+            overflow-x: auto;
+        }
+        strong {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        hr {
+            border: none;
+            border-top: 2px solid #ecf0f1;
+            margin: 30px 0;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .note {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>MetroMap System - How It Works</h1>
+
+    <h2>Overview</h2>
+    <p>MetroMap is a data processing and visualization system in the ICV Java project that processes billing cycle data through a "metro line" metaphor. The system consists of <strong>Lines</strong> (process flows) and <strong>Stations</strong> (data processing points) that execute SQL queries and generate JSON data for visualization.</p>
+    <p>The system operates in three distinct modes:</p>
+    <ul>
+        <li><strong>DAEMON Mode</strong>: Scheduled, continuous background processing</li>
+        <li><strong>ADHOC Mode</strong>: On-demand execution triggered by user requests</li>
+        <li><strong>FILTER Mode</strong>: BA (Billing Account) filtering for data scoping</li>
+    </ul>
+
+    <hr>
+
+    <h2>Architecture Components</h2>
+    <p>The MetroMap system consists of:</p>
+    <ul>
+        <li><strong>Lines</strong>: Process flows representing different business processes</li>
+        <li><strong>Stations</strong>: Data processing points along each line</li>
+        <li><strong>Station Configurations</strong>: JSON-based definitions that control station behavior</li>
+        <li><strong>Operation Modes</strong>: Three execution modes (DAEMON, ADHOC, FILTER)</li>
+    </ul>
+
+    <hr>
+
+    <h2>UI MetroMap Presentation</h2>
+
+    <h3>Overview</h3>
+    <p>The MetroMap system presents station data through a visual interface that displays stations as interactive elements along process lines, similar to a metro map visualization. The UI provides users with an intuitive way to view and interact with billing cycle process data, regardless of whether stations run in DAEMON, ADHOC, or FILTER mode.</p>
+
+    <h3>Process Overview Display</h3>
+    <p>The main interface shows a <strong>Process Overview</strong> panel that displays stations for a specific billing cycle. The interface includes:</p>
+    <ul>
+        <li><strong>Cycle Information</strong>: Displays the cycle identifier at the top (e.g., "Process Overview for Population of Cycle: 10_10_2025-02-09")</li>
+        <li><strong>Date Time Range</strong>: Shows the time period being displayed below the cycle information, defaulting to the Bill Cycle period (e.g., "Date Time Range: 01-03-2025 08:00 - 02-17-2025 07:59")</li>
+        <li><strong>Station Columns</strong>: Visual columns representing different process lines, displayed vertically, each with distinct background colors:
+            <ul>
+                <li><strong>Pre-Cycle Audit</strong> (Light Blue background) - Contains stations like "First Bill"</li>
+                <li><strong>Cycle Audit</strong> (White background with light blue tint) - Contains stations like "CG - Start Bill Run", "First Bill", "Periodical Invoice"</li>
+                <li><strong>External Systems</strong> (Light Orange background) - Contains external source stations like "IDP_SCOR" (shown in darker orange boxes)</li>
+                <li><strong>Inspections</strong> (Light Purple background) - Contains inspection rule stations like "BQ015_2", "BQ015_3", "BQ015_4", "BQ018_1", "BQ019", "BQ020_1", "BQ21_1", "BQ21_2" (each shown in darker purple boxes)</li>
+                <li><strong>Terminated CTNs</strong> (Light Pink background) - Contains termination stations like "CGInventory", "RTB", "OCE", "OC" (each shown in darker pink boxes)</li>
+            </ul>
+        </li>
+    </ul>
+
+    <p><strong>Example Screenshot 1 - Terminated CTNs Panel:</strong></p>
+    <img src="metromap_terminated_ctns.png" alt="Process Overview showing Terminated CTNs panel with CGInventory, RTB, OCE, and OC stations" style="max-width: 800px; border: 1px solid #ccc; margin: 10px 0;">
+    <p><em>This screenshot shows the Terminated CTNs panel displaying four stations (CGInventory, RTB, OCE, OC) with their respective timestamps. Each station appears in a darker pink box within the light pink column background.</em></p>
+
+    <p><strong>Example Screenshot 2 - Full Process Overview:</strong></p>
+    <img src="metromap_full_overview.png" alt="Complete Process Overview showing all five columns: Pre-Cycle Audit, Cycle Audit, External Systems, Inspections, and Terminated CTNs" style="max-width: 1000px; border: 1px solid #ccc; margin: 10px 0;">
+    <p><em>This screenshot shows the complete Process Overview interface with all five columns displayed vertically. The interface includes:</em></p>
+    <ul>
+        <li><em>Pre-Cycle Audit column (Light Blue) with First Bill station</em></li>
+        <li><em>Cycle Audit column (White/Light Blue) with CG - Start Bill Run, First Bill, and Periodical Invoice stations</em></li>
+        <li><em>External Systems column (Light Orange) with IDP_SCOR station</em></li>
+        <li><em>Inspections column (Light Purple) with multiple inspection rule stations (BQ015_2, BQ015_3, BQ015_4, BQ018_1, BQ019, BQ020_1, BQ21_1, BQ21_2) ordered chronologically</em></li>
+        <li><em>Terminated CTNs column (Light Pink) with CGInventory, RTB, OCE, and OC stations</em></li>
+    </ul>
+    <p><em>Each station displays its timestamps (TIME_START and TIME_END) above or alongside the station name. The UI controls (refresh, filter, close) are visible in the top right corner.</em></p>
+
+    <h3>Date Time Range</h3>
+    <p>The <strong>Date Time Range</strong> is a key feature of the UI:</p>
+    <ul>
+        <li><strong>Default Behavior</strong>: The Date Time Range defaults to match the Bill Cycle period. This ensures users see all relevant stations for the selected billing cycle automatically.</li>
+        <li><strong>Format</strong>: Displayed as "DD-MM-YYYY HH:MM - DD-MM-YYYY HH:MM" (e.g., "01-03-2025 08:00 - 02-17-2025 07:59")</li>
+        <li><strong>Purpose</strong>: Defines the time window for which stations are displayed and filtered</li>
+        <li><strong>User Control</strong>: Users can modify the date range to view stations from different time periods</li>
+    </ul>
+    <p><strong>How It Works:</strong></p>
+    <ul>
+        <li>When a user selects a Bill Cycle, the system automatically sets the Date Time Range to match that cycle's start and end dates</li>
+        <li>Only stations whose TIME_START and TIME_END fall within or overlap with this range are displayed</li>
+        <li>This default behavior ensures users see all relevant process data for the selected cycle without manual date selection</li>
+    </ul>
+
+    <h3>Custom Date Range</h3>
+    <p>Users can override the default Bill Cycle date range by specifying a custom Date Time Range:</p>
+    <ul>
+        <li><strong>Custom Range Selection</strong>: Users can manually set a different start and end date/time</li>
+        <li><strong>Use Cases</strong>:
+            <ul>
+                <li>View stations from multiple billing cycles</li>
+                <li>Focus on a specific time period within a cycle</li>
+                <li>Analyze historical data across cycle boundaries</li>
+                <li>Troubleshoot issues within a specific timeframe</li>
+            </ul>
+        </li>
+        <li><strong>Filtering Logic</strong>: When a custom date range is specified:
+            <ul>
+                <li>Only stations whose time period (TIME_START to TIME_END) overlaps with the custom range are displayed</li>
+                <li>Stations are filtered based on whether their time period intersects with the requested range</li>
+                <li>This applies to all modes: DAEMON stations (stored data), ADHOC stations (executed on-demand), and FILTER stations (filtered results)</li>
+            </ul>
+        </li>
+        <li><strong>Display</strong>: The custom Date Time Range is shown at the top of the Process Overview, clearly indicating the active time window</li>
+    </ul>
+    <p><strong>Example:</strong> If the Bill Cycle is "10_10_2025-02-09" but the user sets a custom range of "01-03-2025 08:00 - 02-17-2025 07:59", the system will display all stations (from any mode) whose TIME_START and TIME_END fall within this custom period, regardless of which billing cycle they belong to.</p>
+
+    <h3>Station Display</h3>
+    <p>Stations are presented as visual elements within the UI:</p>
+    <ul>
+        <li><strong>Visual Representation</strong>: Each station appears as a colored box or label within its respective column
+            <ul>
+                <li>Station labels use darker shades matching their column's background color for visual distinction</li>
+                <li>Each station entry is contained in a colored box (darker shade than the column background)</li>
+                <li>The station name appears prominently within the colored box</li>
+            </ul>
+        </li>
+        <li><strong>Station Information</strong>: Each station displays:
+            <ul>
+                <li><strong>Station Name</strong>: The descriptive name of the station displayed in a colored box
+                    <ul>
+                        <li>Examples: "CGInventory", "RTB", "OCE", "OC" (Terminated CTNs)</li>
+                        <li>Examples: "CG - Start Bill Run", "First Bill", "Periodical Invoice" (Cycle Audit)</li>
+                        <li>Examples: "IDP_SCOR" (External Systems)</li>
+                        <li>Examples: "BQ015_2", "BQ015_3", "BQ015_4", "BQ015_5", "BQ015_99", "BQ018_1", "BQ019", "BQ020_1", "BQ21_1", "BQ21_2" (Inspections)</li>
+                    </ul>
+                </li>
+                <li><strong>Time Stamps</strong>: Both TIME_START and TIME_END are displayed above or alongside the station name
+                    <ul>
+                        <li>Timestamps appear as two lines showing the same or different date-time values</li>
+                        <li>Format: "DD-MM-YYYY HH:MM" (e.g., "02-15-2025 09:15")</li>
+                        <li>For point-in-time events, both timestamps may be identical (shown twice)</li>
+                        <li>For duration events, different start and end times are shown</li>
+                    </ul>
+                </li>
+            </ul>
+        </li>
+        <li><strong>Column Layout</strong>: Stations are organized into five vertical columns:
+            <ul>
+                <li><strong>Pre-Cycle Audit Column</strong> (Light Blue): Contains Pre-Cycle stations like "First Bill"</li>
+                <li><strong>Cycle Audit Column</strong> (White/Light Blue): Contains Cycle Audit stations like "CG - Start Bill Run", "First Bill", "Periodical Invoice"</li>
+                <li><strong>External Systems Column</strong> (Light Orange): Contains External Sources stations like "IDP_SCOR" (displayed in darker orange boxes)</li>
+                <li><strong>Inspections Column</strong> (Light Purple): Contains Inspection rule stations (displayed in darker purple boxes, ordered chronologically)</li>
+                <li><strong>Terminated CTNs Column</strong> (Light Pink): Contains termination stations like "CGInventory", "RTB", "OCE", "OC" (displayed in darker pink boxes)</li>
+            </ul>
+        </li>
+        <li><strong>Multiple Instances</strong>: If a station has multiple data points within the date range, each instance is displayed separately with its own timestamps</li>
+        <li><strong>Chronological Ordering</strong>: Within each column, stations are ordered chronologically by their TIME_START or TIME_END values, with older dates appearing higher in the column</li>
+    </ul>
+
+    <h3>UI Controls</h3>
+    <p>The interface provides several controls for user interaction:</p>
+    <ul>
+        <li><strong>Refresh Icon</strong>: Allows users to refresh the station data and reload the current view. This triggers re-execution of ADHOC stations and reloads DAEMON station data.</li>
+        <li><strong>Filter Icon</strong>: Enables filtering of stations based on various criteria:
+            <ul>
+                <li>BA (Billing Account) filtering</li>
+                <li>Date range adjustments</li>
+                <li>Station type filtering</li>
+                <li>Line filtering</li>
+            </ul>
+        </li>
+        <li><strong>Close Button</strong>: Standard window control to close the Process Overview panel</li>
+    </ul>
+
+    <h3>Station Time Display</h3>
+    <p>Each station entry shows its time period:</p>
+    <ul>
+        <li><strong>TIME_START Display</strong>: The beginning timestamp of the station's data period</li>
+        <li><strong>TIME_END Display</strong>: The ending timestamp of the station's data period</li>
+        <li><strong>Same Timestamps</strong>: For stations that represent point-in-time events (like CG, CycleOperations, ExternalSources), TIME_START and TIME_END may be identical, showing the same timestamp twice</li>
+        <li><strong>Date Range</strong>: For stations with duration (like bill runs, inspections), TIME_START and TIME_END show different timestamps, indicating the time span of the process</li>
+    </ul>
+    <p><strong>Example Display from UI:</strong></p>
+    
+    <p><strong>Terminated CTNs Column:</strong></p>
+    <ul>
+        <li>CGInventory station:
+            <ul>
+                <li>Timestamps: "02-15-2025 09:15" (shown twice - TIME_START and TIME_END are identical)</li>
+                <li>Station Label: "CGInventory" (in darker pink box)</li>
+            </ul>
+        </li>
+        <li>RTB station:
+            <ul>
+                <li>Timestamps: "02-10-2025 15:30" (shown twice)</li>
+                <li>Station Label: "RTB" (in darker pink box)</li>
+            </ul>
+        </li>
+        <li>OCE station:
+            <ul>
+                <li>Timestamps: "02-05-2025 08:15" (shown twice)</li>
+                <li>Station Label: "OCE" (in darker pink box)</li>
+            </ul>
+        </li>
+        <li>OC station:
+            <ul>
+                <li>Timestamps: "02-10-2025 15:30" (shown twice)</li>
+                <li>Station Label: "OC" (in darker pink box)</li>
+            </ul>
+        </li>
+    </ul>
+
+    <p><strong>Cycle Audit Column:</strong></p>
+    <ul>
+        <li>CG - Start Bill Run station:
+            <ul>
+                <li>Timestamps: "10-11-2025 09:11" (shown twice)</li>
+                <li>Station Label: "CG - Start Bill Run"</li>
+            </ul>
+        </li>
+        <li>First Bill station:
+            <ul>
+                <li>Timestamps: "09-21-2025 09:11" (shown twice)</li>
+                <li>Station Label: "First Bill"</li>
+            </ul>
+        </li>
+        <li>Periodical Invoice station:
+            <ul>
+                <li>Timestamps: "10-11-2025 09:11" (shown twice)</li>
+                <li>Station Label: "Periodical Invoice"</li>
+            </ul>
+        </li>
+    </ul>
+
+    <p><strong>Pre-Cycle Audit Column:</strong></p>
+    <ul>
+        <li>First Bill station:
+            <ul>
+                <li>Timestamps: "04-24-2025 09:11" (shown twice)</li>
+                <li>Station Label: "First Bill"</li>
+            </ul>
+        </li>
+    </ul>
+
+    <p><strong>External Systems Column:</strong></p>
+    <ul>
+        <li>IDP_SCOR station:
+            <ul>
+                <li>Timestamps: "11-10-2025 00:00" (shown twice)</li>
+                <li>Station Label: "IDP_SCOR" (in darker orange box)</li>
+            </ul>
+        </li>
+    </ul>
+
+    <p><strong>Inspections Column:</strong></p>
+    <ul>
+        <li>BQ015_2 station:
+            <ul>
+                <li>Timestamps: "12-17-2022 00:57" (shown twice)</li>
+                <li>Station Label: "BQ015_2" (in darker purple box)</li>
+            </ul>
+        </li>
+        <li>BQ015_3 station:
+            <ul>
+                <li>TIME_START: "01-02-2023 15:05"</li>
+                <li>TIME_END: "01-02-2023 15:06"</li>
+                <li>Station Label: "BQ015_3" (in darker purple box)</li>
+            </ul>
+        </li>
+        <li>BQ015_4 station:
+            <ul>
+                <li>TIME_START: "01-02-2023 16:08"</li>
+                <li>TIME_END: "01-02-2023 16:09"</li>
+                <li>Station Label: "BQ015_4" (in darker purple box)</li>
+            </ul>
+        </li>
+    </ul>
+
+    <h3>User Interaction</h3>
+    <p>Users can interact with the MetroMap UI to:</p>
+    <ul>
+        <li><strong>Select Bill Cycle</strong>: Choose a specific billing cycle to view (sets default Date Time Range)</li>
+        <li><strong>Set Custom Date Range</strong>: Override the default Bill Cycle range with a custom time period</li>
+        <li><strong>View Station Details</strong>: Click on stations to see detailed information</li>
+        <li><strong>Filter by Date Range</strong>: Adjust the Date Time Range to focus on specific time periods</li>
+        <li><strong>Filter by BA</strong>: Apply Billing Account filters to see only relevant stations (FILTER mode)</li>
+        <li><strong>Refresh Data</strong>: Reload station data to get the latest information</li>
+        <li><strong>Navigate Columns</strong>: View stations organized by process line (Pre-Cycle Audit, Cycle Audit, External Systems, Inspections, Terminated CTNs)</li>
+    </ul>
+
+    <hr>
+
+    <h2>1. DAEMON Mode</h2>
+    <h3>Purpose</h3>
+    <p>Automated, scheduled execution of stations that run continuously in the background.</p>
+
+    <h3>How It Works</h3>
+    <p><strong>Station Scheduling:</strong></p>
+    <ul>
+        <li>Each station runs at its configured interval (in seconds)</li>
+        <li>Stations can be enabled or disabled independently</li>
+        <li>No initial delay for scheduled execution</li>
+    </ul>
+
+    <h4>Station Execution</h4>
+    <ul>
+        <li>Executes main SQL query</li>
+        <li>Executes secondary SQL queries</li>
+        <li>Transforms data according to configuration</li>
+        <li>Stores results for retrieval</li>
+    </ul>
+
+    <h4>Station Description</h4>
+
+    <h2>Station Details</h2>
+    <p>This section provides detailed information about each station in the MetroMap system, including their names, descriptions, execution intervals, operation modes, and key characteristics.</p>
+
+    <h3>CYCLEAUDIT Line Stations</h3>
+
+    <h4>1. CG Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: CG - Start Bill Run</li>
+        <li><strong>Description</strong>: Tracks CG (Customer Gateway) bill run completion events and associated measures. Monitors periodical invoice bill runs and their completion status.</li>
+        <li><strong>Execution Interval</strong>: 480 seconds (8 minutes)</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the LOAD_DATE field of the bill run completion event. This represents when the bill run data was loaded into the system.</li>
+                <li><strong>TIME_END</strong>: Also extracted from the LOAD_DATE field (same value as TIME_START). Since CG events are point-in-time snapshots, both timestamps are identical, representing the moment when the bill run completion was recorded.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Bill cycle, run type, measure values (Active/Hold BA measures), line of business, measure descriptions</li>
+    </ul>
+
+    <h4>2. PeriodicInvoice Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: Bill Run - Periodical Invoice</li>
+        <li><strong>Description</strong>: Monitors periodical invoice bill runs that have completed successfully. Tracks bill run flow status and associated cycle measures.</li>
+        <li><strong>Execution Interval</strong>: 480 seconds (8 minutes)</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the CREATE_DATE field of the bill run flow record. This represents when the periodical invoice bill run was initially created.</li>
+                <li><strong>TIME_END</strong>: Extracted from the LAST_MODIFIED_DATE field of the bill run flow record. This represents when the bill run was last updated or modified, indicating the completion or latest status change.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Bill cycle, run type, bill run status, measure values, line of business, cycle date</li>
+    </ul>
+
+    <h4>3. BRN Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: Bill Rerun Notification (based on RUN_TYPE)</li>
+        <li><strong>Description</strong>: Tracks Bill Rerun Notification data, including first bill runs, past due amounts, invoice amounts, and billing account counts. Monitors BRN status and related financial metrics.</li>
+        <li><strong>Execution Interval</strong>: 480 seconds (8 minutes)</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the CREATE_DATE field of the first bill run record. This represents when the bill rerun notification process was initiated.</li>
+                <li><strong>TIME_END</strong>: Extracted from the UPDATE_DATE field of the first bill run record. This represents when the bill rerun notification was last updated, indicating the latest processing status.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Bill cycle, run type, bill run ID, LOB, past due amount, invoice amount, number of BAs, account types</li>
+    </ul>
+
+    <h3>PRECYCLE Line Stations</h3>
+
+    <h4>4. FirstBill Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: First Bill</li>
+        <li><strong>Description</strong>: Monitors first bill runs and their associated measures. Tracks the initial billing cycle execution and related metrics.</li>
+        <li><strong>Execution Interval</strong>: 600 seconds (10 minutes)</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the CREATE_DATE field of the bill run flow record. This represents when the first bill run process was initially created.</li>
+                <li><strong>TIME_END</strong>: Extracted from the LAST_MODIFIED_DATE field of the bill run flow record. This represents when the first bill run was last modified, indicating completion or latest status update.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Bill cycle, audit phase, measure values, line of business, measure descriptions</li>
+    </ul>
+
+    <h3>CYCLEOP Line Stations</h3>
+
+    <h4>5. CycleOperations Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: Cycle Operations (based on CYCLE_ACTIVITY_NAME)</li>
+        <li><strong>Description</strong>: Tracks cycle operations and audit activity logs. Monitors various cycle activities and their status updates.</li>
+        <li><strong>Execution Interval</strong>: 60 seconds (1 minute)</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the UPDATED_TIMESTAMP field of the audit activity log record. This represents when the cycle operation activity was last updated.</li>
+                <li><strong>TIME_END</strong>: Also extracted from the UPDATED_TIMESTAMP field (same value as TIME_START). Since cycle operations represent point-in-time activity updates, both timestamps are identical, showing when the activity status was recorded.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Cycle activity name, activity data (decompressed), cycle status, audit phase name</li>
+    </ul>
+
+    <h3>EXTSYS Line Stations</h3>
+
+    <h4>6. ExternalSources Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: External Source (based on SOURCE_APPLICATION_NAME + EVENT_SOURCE)</li>
+        <li><strong>Description</strong>: Monitors external charges from various source systems. Tracks pending charges, amounts, and billing account counts from external applications.</li>
+        <li><strong>Execution Interval</strong>: 600 seconds (10 minutes)</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the LOAD_DAY field (formatted as yyyy-MM-dd) of the external charges record. This represents the date when external charges were loaded into the system.</li>
+                <li><strong>TIME_END</strong>: Also extracted from the LOAD_DAY field (same value as TIME_START). Since external sources are grouped by load day, both timestamps represent the same date, showing when the charges were processed for that day.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: External source name, charge destination, charge code, amount, number of BAs, event source, source application name</li>
+    </ul>
+
+    <h3>RULES Line Stations</h3>
+
+    <h4>7. Inspection Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: Inspection Rule Name (based on RULENAME)</li>
+        <li><strong>Description</strong>: Tracks inspection rules and audit details. Monitors rule execution, inspection types, and associated measures data.</li>
+        <li><strong>Execution Interval</strong>: 600 seconds (10 minutes)</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the START_TIMESTAMP field of the audit details record. This represents when the inspection rule execution began.</li>
+                <li><strong>TIME_END</strong>: Extracted from the END_TIMESTAMP field of the audit details record. This represents when the inspection rule execution completed, showing the full duration of the inspection process.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Inspection name, description, rule type, measures data (JSON format), domain, alias</li>
+    </ul>
+
+    <h3>TERMCTN Line Stations</h3>
+
+    <h4>8. CGInventory Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: CGInventory</li>
+        <li><strong>Description</strong>: Tracks terminated lines in CG Inventory during selected period. Monitors product terminations, termination dates, and line counts.</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the MIN_PRODUCT_TERMINATION_DATE field, which is calculated as the minimum (earliest) product termination date among all terminated lines in the dataset. This represents when the first termination occurred in the selected period.</li>
+                <li><strong>TIME_END</strong>: Extracted from the MAX_PRODUCT_TERMINATION_DATE field, which is calculated as the maximum (latest) product termination date among all terminated lines. This represents when the last termination occurred, showing the full range of termination dates.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Source name, LOB, total terminated lines, first/last termination dates, product offer type group, action types, line counts</li>
+        <li><strong>Note</strong>: Runs on-demand (ADHOC mode) and requires date range parameters</li>
+    </ul>
+
+    <h4>9. RTB Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: RTB</li>
+        <li><strong>Description</strong>: Tracks terminated lines in RTB (Ready to Bill) during selected period. Monitors recurring charge removals and termination events.</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the MIN_EVENT_DATE field, which is calculated as the minimum (earliest) event date among all recurring charge removal events in the dataset. This represents when the first termination-related charge removal event occurred.</li>
+                <li><strong>TIME_END</strong>: Extracted from the MAX_EVENT_DATE field, which is calculated as the maximum (latest) event date among all events. This represents when the last termination-related charge removal event occurred, showing the full range of event dates.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Source name, LOB, total terminated lines, first/last termination dates, product offer descriptions, line counts</li>
+        <li><strong>Note</strong>: Runs on-demand (ADHOC mode) and requires date range parameters</li>
+    </ul>
+
+    <h4>10. OCE Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: OCE</li>
+        <li><strong>Order</strong>: 3</li>
+        <li><strong>Description</strong>: Tracks terminated lines in OCE (Order Completion Engine) during selected period. Monitors order item terminations and completion states.</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the MIN_STATE_DATE field, which is calculated as the minimum (earliest) item state date among all terminated order items in the dataset. This represents when the first order item termination was completed.</li>
+                <li><strong>TIME_END</strong>: Extracted from the MAX_STATE_DATE field, which is calculated as the maximum (latest) item state date among all terminated items. This represents when the last order item termination was completed, showing the full range of completion dates.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Source name, LOB, total terminated lines, first/last termination dates, action types, termination reason codes, line counts</li>
+        <li><strong>Note</strong>: Runs on-demand (ADHOC mode) and requires date range parameters</li>
+    </ul>
+
+    <h4>11. OC Station</h4>
+    <ul>
+        <li><strong>Station Name</strong>: OC</li>
+        <li><strong>Description</strong>: Tracks terminated lines in OC (Order Center) during selected period. Monitors order item terminations and completion states.</li>
+        <li><strong>Time Period Calculation</strong>:
+            <ul>
+                <li><strong>TIME_START</strong>: Extracted from the MIN_STATE_DATE field, which is calculated as the minimum (earliest) item state date among all terminated order items in the dataset. This represents when the first order item termination was completed.</li>
+                <li><strong>TIME_END</strong>: Extracted from the MAX_STATE_DATE field, which is calculated as the maximum (latest) item state date among all terminated items. This represents when the last order item termination was completed, showing the full range of completion dates.</li>
+            </ul>
+        </li>
+        <li><strong>Key Data</strong>: Source name, LOB, total terminated lines, first/last termination dates, action types, termination reason codes, line counts</li>
+        <li><strong>Note</strong>: Runs on-demand (ADHOC mode) and requires date range parameters</li>
+    </ul>
+
+    <h3>Station Summary by Operation Mode</h3>
+    <p><strong>DAEMON Mode Stations</strong> (scheduled background execution):</p>
+    <ul>
+        <li>CG (480s interval)</li>
+        <li>PeriodicInvoice (480s interval)</li>
+        <li>BRN (480s interval)</li>
+        <li>FirstBill (600s interval)</li>
+        <li>CycleOperations (60s interval)</li>
+        <li>ExternalSources (600s interval)</li>
+        <li>Inspection (600s interval)</li>
+    </ul>
+
+    <p><strong>ADHOC Mode Stations</strong> (on-demand execution):</p>
+    <ul>
+        <li>CGInventory (requires date range parameters)</li>
+        <li>RTB (requires date range parameters)</li>
+        <li>OCE (requires date range parameters)</li>
+        <li>OC (requires date range parameters)</li>
+    </ul>
+
+    <hr>
+
+    <h2>2. ADHOC Mode</h2>
+    <h3>Purpose</h3>
+    <p>On-demand execution triggered by user requests from the WebUI, typically for real-time data queries.</p>
+
+    <p><strong>Combine Results:</strong></p>
+    <ul>
+        <li>Concatenates JSON from all stations</li>
+        <li>Returns combined JSON array to UI</li>
+    </ul>
+
+    <hr>
+
+    <h2>3. FILTER Mode</h2>
+    <h3>Purpose</h3>
+    <p>BA (Billing Account) filtering mechanism that restricts station data visibility based on user's BA permissions.</p>
+
+    <h4>Filter Application</h4>
+    <p><strong>For DAEMON Stations:</strong></p>
+    <ol>
+        <li><strong>Load Filter Configurations:</strong>
+            <ul>
+                <li>Loads stations configured with FILTER operation mode</li>
+            </ul>
+        </li>
+        <li><strong>Query Station Data:</strong>
+            <ul>
+                <li>Retrieves previously stored station results</li>
+                <li>Includes population (compressed BA list) for certain line types</li>
+            </ul>
+        </li>
+        <li><strong>Apply Filters:</strong>
+            <ul>
+                <li><strong>RULES Line</strong>: Uses inspection data to check if BA has cases</li>
+                <li><strong>CYCLEOP Line</strong>: Decompresses population and checks BA intersection</li>
+                <li><strong>Other Lines</strong>: Uses filter logic with SQL/VALUES_LIST filters</li>
+            </ul>
+        </li>
+        <li><strong>Filter Logic:</strong>
+            <ul>
+                <li>Each station is checked against the user's BA list</li>
+                <li>Only stations matching the filter criteria are included in results</li>
+            </ul>
+        </li>
+    </ol>
+
+    <p><strong>For ADHOC Stations:</strong></p>
+    <ol>
+        <li><strong>Load FILTER Stations:</strong>
+            <ul>
+                <li>Loads stations configured with FILTER operation mode</li>
+            </ul>
+        </li>
+        <li><strong>Execute and Filter:</strong>
+            <ul>
+                <li>Runs SQL queries</li>
+                <li>Parses JSON results</li>
+                <li>Applies filter logic to each result</li>
+                <li>Returns only matching records</li>
+            </ul>
+        </li>
+    </ol>
+
+    <hr>
+
+    <h2>Data Flow Diagram</h2>
+    <pre><code>┌─────────────────────────────────────────────────────────────┐
+│                    MetroMap System                          │
+└─────────────────────────────────────────────────────────────┘
+
+DAEMON MODE:
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│ Daemon       │────▶│ Load DAEMON  │────▶│ Schedule     │
+│ Manager      │     │ Stations     │     │ Stations     │
+│ (Every 60s)  │     └──────────────┘     └──────────────┘
+└──────────────┘                                     │
+                                                    ▼
+                                            ┌──────────────┐
+                                            │ Execute SQL  │
+                                            │ Store Results│
+                                            └──────────────┘
+
+ADHOC MODE:
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│ WebUI Request│────▶│ Load ADHOC   │────▶│ Execute SQL  │
+│              │     │ Stations     │     │ with Params  │
+└──────────────┘     └──────────────┘     └──────────────┘
+                                                    │
+                                                    ▼
+                                            ┌──────────────┐
+                                            │ Return JSON  │
+                                            │ to UI        │
+                                            └──────────────┘
+
+FILTER MODE:
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│ User BA List │────▶│ Load FILTER │────▶│ Apply Filter │
+│              │     │ Configs      │     │ Logic        │
+└──────────────┘     └──────────────┘     └──────────────┘
+                                                    │
+                                                    ▼
+                                            ┌──────────────┐
+                                            │ Filtered     │
+                                            │ Results      │
+                                            └──────────────┘</code></pre>
+
+    <hr>
+
+    <h2>Key Features</h2>
+    <h3>1. Dynamic Station Management</h3>
+    <ul>
+        <li>Stations can be added/removed/updated without restart</li>
+        <li>MetroRuleJob detects changes every 60 seconds</li>
+        <li>Automatically starts/stops scheduled jobs</li>
+    </ul>
+
+    <h3>2. Multi-Mode Support</h3>
+    <ul>
+        <li>Same station can run in multiple modes</li>
+        <li>Example: <code>OPERATION_MODE = "DAEMON,FILTER"</code> runs both modes</li>
+    </ul>
+
+    <h3>3. BA Filtering</h3>
+    <ul>
+        <li>Supports SQL-based filtering</li>
+        <li>Supports population-based filtering</li>
+        <li>Special handling for RULES and CYCLEOP lines</li>
+    </ul>
+
+    <h3>4. Data Compression</h3>
+    <ul>
+        <li>Population (BA lists) stored compressed in database</li>
+        <li>Decompressed on-demand for filtering</li>
+    </ul>
+
+    <h3>5. Error Handling</h3>
+    <ul>
+        <li>Each station runs independently</li>
+        <li>Errors logged but don't stop other stations</li>
+        <li>Failed stations can be retried</li>
+    </ul>
+
+    <hr>
+
+    <h2>Execution Flow Examples</h2>
+
+    <h3>Key Station Features</h3>
+    <ul>
+        <li><strong>Station Descriptions</strong>: Each station includes a human-readable description explaining its purpose and business context, displayed in the UI to help users understand the data.</li>
+        <li><strong>Date Duration</strong>: Stations track time periods through TIME_START and TIME_END fields:
+            <ul>
+                <li>Extracted from SQL query results</li>
+                <li>Used for date range filtering</li>
+                <li>Displayed to show the time span covered by station data</li>
+                <li>Enables filtering stations by specific time periods</li>
+            </ul>
+        </li>
+    </ul>
+
+    <p>The system's strength lies in its dynamic configuration, multi-mode support, flexible filtering capabilities, and rich metadata (descriptions and date durations), allowing it to adapt to changing requirements without code changes.</p>
+
+</body>
+</html>
+
